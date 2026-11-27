@@ -1,0 +1,216 @@
+#include <SFML/Graphics.hpp>
+#include <optional>
+#include <cstdlib>
+#include <ctime>
+#include <fstream>
+#include <iostream>
+#include <string>
+
+const unsigned WINDOW_WIDTH = 600;
+const unsigned WINDOW_HEIGHT = 700;
+const float HUD_HEIGHT = 50.f;
+
+const float PADDLE_WIDTH = 100.f;
+const float PADDLE_HEIGHT = 14.f;
+const float PADDLE_START_X = 250.f;
+const float PADDLE_Y = 650.f;
+const float PADDLE_SPEED = 8.f;
+
+const float BALL_RADIUS = 6.f;
+const float BALL_SIZE = 12.f;          
+
+const int   BRICK_ROWS = 8;
+const int   BRICK_COLS = 10;
+const float BRICK_W = 60.f;
+const float BRICK_H = 25.f;
+const float BRICKS_START_Y = 100.f;
+
+// state
+float paddleX = PADDLE_START_X;
+float ballX = 0.f, ballY = 0.f;
+float ballDX = 0.f, ballDY = 0.f;
+bool  ballLaunched = false;
+
+int bricks[BRICK_ROWS][BRICK_COLS];
+
+bool loadLevel(const std::string& fileName)
+{
+    std::ifstream fin(fileName);
+    if (!fin)
+        return false;
+
+    int rows, cols;
+    fin >> rows >> cols;
+    if (rows != BRICK_ROWS || cols != BRICK_COLS)
+        return false;
+
+    for (int r = 0; r < BRICK_ROWS; r++)
+        for (int c = 0; c < BRICK_COLS; c++)
+            fin >> bricks[r][c];
+
+    return !fin.fail();
+}
+
+// ball on paddle again
+void resetBall()
+{
+    ballLaunched = false;
+    ballX = paddleX + 44.f;
+    ballY = 638.f;
+}
+
+void launchBall()
+{
+    ballDX = (std::rand() % 2 == 0) ? 3.f : -3.f;
+    ballDY = -5.f;
+    ballLaunched = true;
+}
+
+void handleInput(sf::RenderWindow& window)//input
+{
+    while (const std::optional event = window.pollEvent())
+    {
+        if (event->is<sf::Event::Closed>())
+            window.close();
+    }
+
+    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Left) ||
+        sf::Keyboard::isKeyPressed(sf::Keyboard::Key::A))
+        paddleX -= PADDLE_SPEED;
+
+    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Right) ||
+        sf::Keyboard::isKeyPressed(sf::Keyboard::Key::D))
+        paddleX += PADDLE_SPEED;
+
+    if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Space) && !ballLaunched)
+        launchBall();
+}
+
+void updateGame()
+{
+    // Paddle inside the window
+    if (paddleX < 0.f)
+        paddleX = 0.f;
+    if (paddleX > WINDOW_WIDTH - PADDLE_WIDTH)
+        paddleX = WINDOW_WIDTH - PADDLE_WIDTH;
+
+    // Before launch
+    if (!ballLaunched)
+    {
+        resetBall();
+        return;
+    }
+
+    //undo and reverse it will move in x-direction
+    ballX += ballDX;
+    if (ballX < 0.f || ballX + BALL_SIZE > WINDOW_WIDTH)
+    {
+        ballX -= ballDX;
+        ballDX = -ballDX;
+    }
+
+    // undo and reverse it will move in y-direction
+    ballY += ballDY;
+    if (ballY < HUD_HEIGHT)
+    {
+        ballY -= ballDY;
+        ballDY = -ballDY;
+    }
+
+    // Paddle
+    if (ballDY > 0.f &&
+        ballX < paddleX + PADDLE_WIDTH && paddleX < ballX + BALL_SIZE &&
+        ballY < PADDLE_Y + PADDLE_HEIGHT && PADDLE_Y < ballY + BALL_SIZE)
+    {
+        ballY = 638.f;          // just on top of the paddle
+        ballDY = -5.f;
+
+        // 4 equal parts
+        float dxByPart[4] = { -6.f, -3.f, 3.f, 6.f };
+        int part = (int)((ballX + BALL_RADIUS - paddleX) * 4.f / PADDLE_WIDTH);
+        if (part < 0)
+            part = 0;
+        if (part > 3)
+            part = 3;
+        ballDX = dxByPart[part];
+    }
+
+    //  ball lost
+    if (ballY > WINDOW_HEIGHT)
+        resetBall();
+}
+
+// graphics wil start form here
+void drawBricks(sf::RenderWindow& window)
+{
+    for (int r = 0; r < BRICK_ROWS; r++)
+    {
+        for (int c = 0; c < BRICK_COLS; c++)
+        {
+            int hits = bricks[r][c];
+            if (hits == 0)
+                continue;                            // no brick here
+
+            sf::RectangleShape brick({ BRICK_W - 2.f, BRICK_H - 2.f });   // small gap
+            brick.setPosition({ c * BRICK_W, BRICKS_START_Y + r * BRICK_H });
+
+            if (hits == 1)
+                brick.setFillColor(sf::Color::Green);
+            else if (hits == 2)
+                brick.setFillColor(sf::Color::Yellow);
+            else
+                brick.setFillColor(sf::Color::Red);
+
+            window.draw(brick);
+        }
+    }
+}
+
+void drawGame(sf::RenderWindow& window)
+{
+    window.clear(sf::Color::Black);
+
+    sf::RectangleShape hud({ (float)WINDOW_WIDTH, HUD_HEIGHT });
+    hud.setFillColor(sf::Color(40, 40, 40));
+    window.draw(hud);
+
+    drawBricks(window);
+
+    sf::RectangleShape paddle({ PADDLE_WIDTH, PADDLE_HEIGHT });
+    paddle.setPosition({ paddleX, PADDLE_Y });
+    paddle.setFillColor(sf::Color::Cyan);
+    window.draw(paddle);
+
+    sf::CircleShape ball(BALL_RADIUS);
+    ball.setPosition({ ballX, ballY });
+    ball.setFillColor(sf::Color::White);
+    window.draw(ball);
+
+    window.display();
+}
+
+int main()
+{
+    std::srand(static_cast<unsigned>(std::time(nullptr)));
+
+    if (!loadLevel("level.txt"))
+    {
+        std::cout << "Error: could not load level.txt. "
+            << "Make sure it is in the project folder and has an 8 10 header." << std::endl;
+        return 1;
+    }
+
+    sf::RenderWindow window(sf::VideoMode({ WINDOW_WIDTH, WINDOW_HEIGHT }), "Block Buster");
+    window.setFramerateLimit(60);
+
+    resetBall();
+
+    while (window.isOpen())
+    {
+        handleInput(window);
+        updateGame();
+        drawGame(window);
+    }
+
+    return 0;
+}
