@@ -65,7 +65,40 @@ void launchBall()
     ballDY = -5.f;
     ballLaunched = true;
 }
+void checkBrickCollision()
+{
+    for (int r = 0; r < BRICK_ROWS; r++)
+    {
+        for (int c = 0; c < BRICK_COLS; c++)
+        {
+            if (bricks[r][c] <= 0)
+                continue;
 
+            float bx = c * BRICK_W;
+            float by = BRICKS_START_Y + r * BRICK_H;
+
+            bool hit = ballX < bx + BRICK_W && ballX + BALL_SIZE > bx && ballY < by + BRICK_H && ballY + BALL_SIZE > by;
+            if (!hit)
+                continue;
+
+            float fromLeft = ballX + BALL_SIZE - bx;
+            float fromRight = bx + BRICK_W - ballX;
+            float fromTop = ballY + BALL_SIZE - by;
+            float fromBottom = by + BRICK_H - ballY;
+
+            float overlapX = (fromLeft < fromRight) ? fromLeft : fromRight;
+            float overlapY = (fromTop < fromBottom) ? fromTop : fromBottom;
+
+            if (overlapX < overlapY)
+                ballDX = -ballDX;
+            else
+                ballDY = -ballDY;
+
+            bricks[r][c]--;
+            return;
+        }
+    }
+}
 void handleInput(sf::RenderWindow& window)//input
 {
     while (const std::optional event = window.pollEvent())
@@ -118,9 +151,7 @@ void updateGame()
     }
 
     // Paddle
-    if (ballDY > 0.f &&
-        ballX < paddleX + PADDLE_WIDTH && paddleX < ballX + BALL_SIZE &&
-        ballY < PADDLE_Y + PADDLE_HEIGHT && PADDLE_Y < ballY + BALL_SIZE)
+    if (ballDY > 0.f && ballX < paddleX + PADDLE_WIDTH && paddleX < ballX + BALL_SIZE && ballY < PADDLE_Y + PADDLE_HEIGHT && PADDLE_Y < ballY + BALL_SIZE)
     {
         ballY = 638.f;          // just on top of the paddle
         ballDY = -5.f;
@@ -134,7 +165,7 @@ void updateGame()
             part = 3;
         ballDX = dxByPart[part];
     }
-
+    checkBrickCollision();
     //  ball lost
     if (ballY > WINDOW_HEIGHT)
         resetBall();
