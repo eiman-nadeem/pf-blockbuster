@@ -30,7 +30,8 @@ float paddleX = PADDLE_START_X;
 float ballX = 0.f, ballY = 0.f;
 float ballDX = 0.f, ballDY = 0.f;
 bool  ballLaunched = false;
-
+int score = 0;
+bool gameWon = false;
 int bricks[BRICK_ROWS][BRICK_COLS];
 
 bool loadLevel(const std::string& fileName)
@@ -65,6 +66,14 @@ void launchBall()
     ballDY = -5.f;
     ballLaunched = true;
 }
+bool allBricksCleared()
+{
+    for (int r = 0; r < BRICK_ROWS; r++)
+        for (int c = 0; c < BRICK_COLS; c++)
+            if (bricks[r][c] > 0)
+                return false;
+    return true;
+}
 void checkBrickCollision()
 {
     for (int r = 0; r < BRICK_ROWS; r++)
@@ -95,6 +104,9 @@ void checkBrickCollision()
                 ballDY = -ballDY;
 
             bricks[r][c]--;
+            score += 10;
+            if (allBricksCleared())
+                gameWon = true;
             return;
         }
     }
@@ -121,6 +133,9 @@ void handleInput(sf::RenderWindow& window)//input
 
 void updateGame()
 {
+
+    if (gameWon)
+        return;
     // Paddle inside the window
     if (paddleX < 0.f)
         paddleX = 0.f;
