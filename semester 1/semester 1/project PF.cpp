@@ -24,7 +24,8 @@ const int   BRICK_COLS = 10;
 const float BRICK_W = 60.f;
 const float BRICK_H = 25.f;
 const float BRICKS_START_Y = 100.f;
-
+int lives = 3;
+bool gameOver = false;
 // state
 float paddleX = PADDLE_START_X;
 float ballX = 0.f, ballY = 0.f;
@@ -134,7 +135,7 @@ void handleInput(sf::RenderWindow& window)//input
 void updateGame()
 {
 
-    if (gameWon)
+    if (gameWon || gameOver)
         return;
     // Paddle inside the window
     if (paddleX < 0.f)
@@ -183,7 +184,12 @@ void updateGame()
     checkBrickCollision();
     //  ball lost
     if (ballY > WINDOW_HEIGHT)
+    {
+        lives--;
+        if (lives <= 0)
+            gameOver = true;
         resetBall();
+    }
 }
 
 // graphics wil start form here
@@ -197,7 +203,7 @@ void drawBricks(sf::RenderWindow& window)
             if (hits == 0)
                 continue;                            // no brick here
 
-            sf::RectangleShape brick({ BRICK_W - 2.f, BRICK_H - 2.f });   // small gap
+            sf::RectangleShape brick({ BRICK_W - 2.f, BRICK_H - 2.f });  // small gap
             brick.setPosition({ c * BRICK_W, BRICKS_START_Y + r * BRICK_H });
 
             if (hits == 1)
