@@ -26,6 +26,7 @@ const float BRICK_H = 25.f;
 const float BRICKS_START_Y = 100.f;
 int lives = 3;
 bool gameOver = false;
+sf::Font font;
 // state
 float paddleX = PADDLE_START_X;
 float ballX = 0.f, ballY = 0.f;
@@ -225,7 +226,13 @@ void drawGame(sf::RenderWindow& window)
     sf::RectangleShape hud({ (float)WINDOW_WIDTH, HUD_HEIGHT });
     hud.setFillColor(sf::Color(40, 40, 40));
     window.draw(hud);
+    sf::Text scoreText(font, "Score: " + std::to_string(score), 22);
+    scoreText.setPosition({ 10.f, 12.f });
+    window.draw(scoreText);
 
+    sf::Text livesText(font, "Lives: " + std::to_string(lives), 22);
+    livesText.setPosition({ (float)WINDOW_WIDTH - 120.f, 12.f });
+    window.draw(livesText);
     drawBricks(window);
 
     sf::RectangleShape paddle({ PADDLE_WIDTH, PADDLE_HEIGHT });
@@ -237,7 +244,13 @@ void drawGame(sf::RenderWindow& window)
     ball.setPosition({ ballX, ballY });
     ball.setFillColor(sf::Color::White);
     window.draw(ball);
-
+    if (gameWon || gameOver)
+    {
+        sf::Text msg(font, gameWon ? "YOU WIN!" : "GAME OVER", 48);
+        msg.setFillColor(gameWon ? sf::Color::Green : sf::Color::Red);
+        msg.setPosition({ 150.f, 320.f });
+        window.draw(msg);
+    }
     window.display();
 }
 
@@ -251,6 +264,10 @@ int main()
             << "Make sure it is in the project folder and has an 8 10 header." << std::endl;
         return 1;
     }
+    if (!font.openFromFile("arial.ttf"))
+    {
+        std::cout << "Error: could not load arial.ttf" << std::endl;
+        return 1;
 
     sf::RenderWindow window(sf::VideoMode({ WINDOW_WIDTH, WINDOW_HEIGHT }), "Block Buster");
     window.setFramerateLimit(60);
