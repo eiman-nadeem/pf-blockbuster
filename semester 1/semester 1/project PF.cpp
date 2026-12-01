@@ -268,18 +268,18 @@ int main()
     {
         std::cout << "Error: could not load arial.ttf" << std::endl;
         return 1;
-
-    sf::RenderWindow window(sf::VideoMode({ WINDOW_WIDTH, WINDOW_HEIGHT }), "Block Buster");
-    window.setFramerateLimit(60);
-
-    resetBall();
-
-    while (window.isOpen())
-    {
-        handleInput(window);
-        updateGame();
-        drawGame(window);
     }
+        sf::RenderWindow window(sf::VideoMode({ WINDOW_WIDTH, WINDOW_HEIGHT }), "Block Buster");
+        window.setFramerateLimit(60);
 
-    return 0;
-}
+        resetBall();
+
+        while (window.isOpen())
+        {
+            handleInput(window);
+            updateGame();
+            drawGame(window);
+        }
+
+        return 0;
+    }
